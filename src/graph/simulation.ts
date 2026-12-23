@@ -1,6 +1,6 @@
 import * as d3 from "d3";
 import type { SimulationLink, SimulationNode } from "../types";
-import { getNodeRadius, getNodeRy, valueByDepth } from "../utils/nodeUtils";
+import { valueByDepth } from "../utils/nodeUtils";
 
 const LINK_DISTANCES = [40, 25, 15, 5]; // リンク元の深さごとの距離
 const CHARGE_STRENGTH = -5000;
@@ -32,13 +32,7 @@ export const createSimulation = (width: number, height: number) => {
       "collide",
       d3
         .forceCollide<SimulationNode>()
-        .radius(
-          (d) =>
-            Math.max(
-              getNodeRadius(d.name, d.depth),
-              getNodeRy(d.name, d.depth),
-            ) + COLLISION_MARGIN,
-        )
+        .radius((d) => Math.max(d.layout.rx, d.layout.ry) + COLLISION_MARGIN)
         .iterations(3),
     )
     .force("x", xForce)
@@ -49,6 +43,10 @@ export const createSimulation = (width: number, height: number) => {
     setGraph: (nodes: SimulationNode[], links: SimulationLink[]) => {
       simulation.nodes(nodes);
       linkForce.links(links);
+    },
+    /** ノードの大きさの変更を衝突判定に反映する */
+    refreshNodes: () => {
+      simulation.nodes(simulation.nodes());
     },
     setCenter: (newWidth: number, newHeight: number) => {
       centerForce.x(newWidth / 2).y(newHeight / 2);

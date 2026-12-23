@@ -1,3 +1,4 @@
+import { getNodeLayout } from "../graph/nodeLayout";
 import type { InterestNode, SimulationLink, SimulationNode } from "../types";
 
 /**
@@ -81,6 +82,7 @@ export const generateNodesAndLinks = (
       depth,
       parentId,
       data: nodeData,
+      layout: getNodeLayout(name, depth),
     };
 
     const oldSimulationNode = currentSimulationNodesMap.get(id);

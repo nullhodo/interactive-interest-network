@@ -3,7 +3,12 @@ import type { UserAction } from "../hooks/useInteractionHints";
 import type { InterestNode, SimulationLink, SimulationNode } from "../types";
 import { buildChildrenMap, generateNodesAndLinks } from "../utils/graphUtils";
 import { defineSvgGradients } from "../utils/svgDefs";
-import { appendNodeContent, updateNodeHighlight } from "./nodeElements";
+import {
+  appendNodeContent,
+  updateNodeHighlight,
+  updateNodeSize,
+} from "./nodeElements";
+import { getNodeLayout } from "./nodeLayout";
 import { createSimulation } from "./simulation";
 
 const ANIMATION_DURATION = 350;
@@ -55,7 +60,7 @@ export const createNetworkGraph = (
   { onToggle, onAction }: NetworkGraphHandlers,
 ): NetworkGraph => {
   const childrenMap = buildChildrenMap(data);
-  const { simulation, setGraph, setCenter } = createSimulation(
+  const { simulation, setGraph, refreshNodes, setCenter } = createSimulation(
     svgElement.clientWidth,
     svgElement.clientHeight,
   );
@@ -120,6 +125,18 @@ export const createNetworkGraph = (
     simulation.alpha(LAYOUT_ALPHA).restart();
   };
   window.addEventListener("resize", handleResize);
+
+  // フォントは文字を表示してから読み込まれるため、読み込み後に測り直す
+  const handleFontsLoaded = () => {
+    const nodes = nodesGroup.selectAll<SVGGElement, SimulationNode>("g.node");
+    nodes.each((d) => {
+      d.layout = getNodeLayout(d.name, d.depth);
+    });
+    updateNodeSize(nodes);
+    refreshNodes();
+    simulation.alpha(Math.max(simulation.alpha(), LAYOUT_ALPHA)).restart();
+  };
+  document.fonts.addEventListener("loadingdone", handleFontsLoaded);
 
   const joinLinks = (links: SimulationLink[]) => {
     const update = linksGroup
@@ -215,6 +232,7 @@ export const createNetworkGraph = (
 
     const links = joinLinks(newLinks);
     const nodes = joinNodes(newNodes);
+    updateNodeSize(nodes.visible);
     updateNodeHighlight(
       nodes.visible,
       (d) => childrenMap.has(d.id) && !expandedNodeIds.has(d.id),
@@ -278,6 +296,7 @@ export const createNetworkGraph = (
     },
     destroy: () => {
       window.removeEventListener("resize", handleResize);
+      document.fonts.removeEventListener("loadingdone", handleFontsLoaded);
       simulation.stop();
       svg.selectAll("*").remove();
     },

@@ -98,6 +98,7 @@ Webサイト: https://interest.nullhodo.com/
 │   ├── graph/
 │   │   ├── networkGraph.ts # ネットワーク図の生成・データ結合(Enter/Update/Exit)・座標更新
 │   │   ├── nodeElements.ts # ノード1つ分の見た目
+│   │   ├── nodeLayout.ts   # 文字の実測幅と深さごとの余白から石と文字の大きさを計算
 │   │   └── simulation.ts   # D3.jsシミュレーションの力の設定
 │   ├── hooks/
 │   │   └── useInteractionHints.ts  # 操作ヒントの表示制御
@@ -107,7 +108,7 @@ Webサイト: https://interest.nullhodo.com/
 │   │   └── initialData.ts          # データ前処理（BFSによるルートカラーの伝播）
 │   ├── utils/
 │   │   ├── graphUtils.ts   # 展開状態から表示対象ノード/リンクを算出するグラフアルゴリズム
-│   │   ├── nodeUtils.ts    # ノードサイズ・文字サイズの計算やsuperellipseパス生成などの純粋関数
+│   │   ├── nodeUtils.ts    # superellipseパス生成などの純粋関数
 │   │   └── svgDefs.ts      # グラデーション・反射光などSVG <defs> の定義ロジック
 │   └── styles/
 │       └── index.css

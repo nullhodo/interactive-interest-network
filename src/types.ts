@@ -1,4 +1,5 @@
 import type * as d3 from "d3";
+import type { NodeLayout } from "./graph/nodeLayout";
 
 export interface InterestNode {
   name: string;
@@ -14,6 +15,7 @@ export interface SimulationNode extends d3.SimulationNodeDatum {
   depth: number;
   parentId: string | null;
   data: InterestNode;
+  layout: NodeLayout;
   enterProgress?: number; // 出現アニメーションの進捗 (0〜1)
   exitProgress?: number; // 収納アニメーションの進捗 (0〜1)
 }
