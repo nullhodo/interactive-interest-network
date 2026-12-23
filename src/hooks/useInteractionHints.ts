@@ -61,7 +61,7 @@ export const useInteractionHints = () => {
 
       hintTimerRef.current = setTimeout(() => {
         setIsFadingOut(true);
-        setTimeout(() => {
+        hintTimerRef.current = setTimeout(() => {
           hintIndexRef.current = (hintIndexRef.current + 1) % HINTS.length;
           showNextHint();
         }, HINT_FADE_DURATION);
