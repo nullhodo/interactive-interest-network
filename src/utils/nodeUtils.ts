@@ -1,44 +1,49 @@
-// ノードの初期半径を計算する関数 (深さに応じてサイズを調整)
-export const getNodeRadius = (name: string, depth: number): number => {
-  const lines = name.split("\n");
-  const maxLineLength = Math.max(...lines.map((l) => l.length));
-  const baseRadius = 75;
-  const textLengthFactor = maxLineLength * 3.5;
-  // 深くなるほどサイズを大幅に小さくする
-  let depthReductionFactor: number;
-  if (depth === 0) {
-    depthReductionFactor = 0;
-  } else if (depth === 1) {
-    depthReductionFactor = 40; // 親子間のサイズ差を緩やかに
-  } else if (depth === 2) {
-    depthReductionFactor = 65; // 孫要素のサイズを緩やかに
-  } else {
-    depthReductionFactor = 75; // ひ孫要素以降を緩やかに
-  }
+/** 深さごとの値の表を引く。表より深い階層には最後の値を使う */
+export const valueByDepth = (values: number[], depth: number): number =>
+  values[Math.min(depth, values.length - 1)];
 
-  return Math.max(8, baseRadius + textLengthFactor - depthReductionFactor);
+// 深くなるほどサイズを小さくするための減少量 (深さ 0, 1, 2, 3以降)
+const RADIUS_REDUCTIONS = [0, 40, 65, 75];
+const RY_REDUCTIONS = [0, 30, 40, 45];
+const FONT_SIZE_REDUCTIONS = [0, 12, 20, 24];
+
+const MIN_FONT_SIZE = 8;
+
+const getMaxLineLength = (name: string): number =>
+  Math.max(...name.split("\n").map((line) => line.length));
+
+/** ノードの横方向の半径 (最も長い行の文字数と深さで決まる) */
+export const getNodeRadius = (name: string, depth: number): number =>
+  Math.max(
+    8,
+    75 + getMaxLineLength(name) * 3.5 - valueByDepth(RADIUS_REDUCTIONS, depth),
+  );
+
+/** ノードの縦方向の半径 (行数と深さで決まる) */
+export const getNodeRy = (name: string, depth: number): number => {
+  const extraLineCount = name.split("\n").length - 1;
+  return Math.max(
+    5,
+    60 + extraLineCount * 15 - valueByDepth(RY_REDUCTIONS, depth),
+  );
 };
 
-// ノードの初期y半径を計算する関数 (楕円の縦幅、深さと行数に応じて調整)
-export const getNodeRy = (name: string, depth: number): number => {
-  const lines = name.split("\n");
-  const lineCount = lines.length;
+/** ノードの文字サイズ (px)。短い名前は大きく、長い名前は枠に収まるよう小さくする */
+export const getNodeFontSize = (name: string, depth: number): number => {
+  const maxLineLength = getMaxLineLength(name);
+  const shortNameBonus = maxLineLength < 5 ? 4 : 0;
 
-  const baseRy = 60;
-  const extraHeightFactor = (lineCount - 1) * 15; // 複数行なら高さを増やす
-  // 深くなるほどサイズを大幅に小さくする
-  let depthReductionFactor: number;
-  if (depth === 0) {
-    depthReductionFactor = 0;
-  } else if (depth === 1) {
-    depthReductionFactor = 30; // 親子間のサイズ差を緩やかに
-  } else if (depth === 2) {
-    depthReductionFactor = 40; // 孫要素のサイズを緩やかに
-  } else {
-    depthReductionFactor = 45; // ひ孫要素以降を緩やかに
+  let size = Math.max(
+    MIN_FONT_SIZE,
+    22 + shortNameBonus - valueByDepth(FONT_SIZE_REDUCTIONS, depth),
+  );
+  if (maxLineLength > 8 && depth > 0) {
+    size *= 1 - (maxLineLength - 8) * 0.04;
   }
-
-  return Math.max(5, baseRy + extraHeightFactor - depthReductionFactor);
+  if (maxLineLength > 12) {
+    size *= 0.7;
+  }
+  return Math.max(MIN_FONT_SIZE, size);
 };
 
 /**

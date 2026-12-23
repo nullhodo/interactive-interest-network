@@ -94,14 +94,20 @@ Webサイト: https://interest.nullhodo.com/
 │   ├── App.tsx
 │   ├── types.ts
 │   ├── components/
-│   │   └── WordCloud.tsx # D3.jsシミュレーションの初期化、データ結合(Enter/Update/Exit)、描画、UIイベントハンドラ
+│   │   └── WordCloud.tsx # 展開状態の管理、キーボード操作、ヒント表示
+│   ├── graph/
+│   │   ├── networkGraph.ts # ネットワーク図の生成・データ結合(Enter/Update/Exit)・座標更新
+│   │   ├── nodeElements.ts # ノード1つ分の見た目
+│   │   └── simulation.ts   # D3.jsシミュレーションの力の設定
+│   ├── hooks/
+│   │   └── useInteractionHints.ts  # 操作ヒントの表示制御
 │   ├── data/
 │   │   ├── interestData.ts         # 実際のデータ
 │   │   ├── interestData.example.ts # ダミーデータテンプレート
 │   │   └── initialData.ts          # データ前処理（BFSによるルートカラーの伝播）
 │   ├── utils/
 │   │   ├── graphUtils.ts   # 展開状態から表示対象ノード/リンクを算出するグラフアルゴリズム
-│   │   ├── nodeUtils.ts    # ノードサイズ計算やsuperellipseパス生成などの純粋関数
+│   │   ├── nodeUtils.ts    # ノードサイズ・文字サイズの計算やsuperellipseパス生成などの純粋関数
 │   │   └── svgDefs.ts      # グラデーション・反射光などSVG <defs> の定義ロジック
 │   └── styles/
 │       └── index.css
