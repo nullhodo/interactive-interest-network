@@ -68,7 +68,7 @@ export const baseCategories: InterestNode[] = [
   { name: "GitHub", url: "https://github.com/nullhodo", parents: ["SNS"] },
 
   // --- ことばの配下 ---
-  {name: "言語", parents: ["ことば"] },
+  { name: "言語", parents: ["ことば"] },
   { name: "日本語", parents: ["言語"] },
   { name: "文字", parents: ["ことば"] },
   { name: "漢字", parents: ["文字"] },
