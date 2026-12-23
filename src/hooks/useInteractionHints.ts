@@ -1,125 +1,82 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type HintKey = "clicked" | "move_field" | "scrolled";
-
-export interface UserActions {
-  clicked: boolean;
-  dragged: boolean;
-  keyed: boolean;
-  scrolled: boolean;
-  move_field: boolean;
-}
+export type UserAction = "clicked" | "moved" | "scrolled";
 
 const HINT_INITIAL_DELAY = 5000; // 最初のヒントが表示されるまでの時間
 const HINT_DISPLAY_DURATION = 7000; // 各ヒントが表示される時間
+const HINT_FADE_DURATION = 500; // index.css の .fade-out の長さに合わせる
 
-const hintMessagesMap: Record<HintKey, string> = {
-  clicked: "輝いている石をクリックして展開",
-  move_field: "ドラッグでフィールドを移動",
-  scrolled: "スクロールでズーム",
+const HINTS: { action: UserAction; message: string }[] = [
+  { action: "clicked", message: "輝いている石をクリックして展開" },
+  { action: "moved", message: "ドラッグでフィールドを移動" },
+  { action: "scrolled", message: "スクロールでズーム" },
+];
+
+/** startIndex から順に巡回し、まだ行われていない操作のヒントの位置を返す (なければ -1) */
+const findNextHintIndex = (
+  startIndex: number,
+  userActions: Record<UserAction, boolean>,
+): number => {
+  for (let i = 0; i < HINTS.length; i++) {
+    const index = (startIndex + i) % HINTS.length;
+    if (!userActions[HINTS[index].action]) return index;
+  }
+  return -1;
 };
-const hintOrder: HintKey[] = ["clicked", "move_field", "scrolled"];
 
 export const useInteractionHints = () => {
-  const [userActions, setUserActions] = useState<UserActions>({
+  const [userActions, setUserActions] = useState<Record<UserAction, boolean>>({
     clicked: false,
-    dragged: false,
-    keyed: false,
+    moved: false,
     scrolled: false,
-    move_field: false,
   });
-
   const [currentHintMessage, setCurrentHintMessage] = useState<string | null>(
     null,
   );
-  const [isFadingOut, setIsFadingOut] = useState(false); // フェードアウト中かどうかのフラグ
-  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hintSequenceIndexRef = useRef(0);
+  const [isFadingOut, setIsFadingOut] = useState(false);
+  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const hintIndexRef = useRef(0);
 
-  // コンポーネント側からユーザーのアクションを登録するための関数
-  const registerAction = useCallback((actionUpdate: Partial<UserActions>) => {
-    setUserActions((prev) => ({ ...prev, ...actionUpdate }));
+  // 同じ操作の繰り返しでも新しいオブジェクトにして、ヒントの表示時間を計り直す
+  const registerAction = useCallback((action: UserAction) => {
+    setUserActions((prev) => ({ ...prev, [action]: true }));
   }, []);
 
   useEffect(() => {
-    const showNextHintInSequence = () => {
-      if (hintTimerRef.current) {
-        clearTimeout(hintTimerRef.current);
-        hintTimerRef.current = null;
-      }
+    const showNextHint = () => {
+      clearTimeout(hintTimerRef.current);
+      setIsFadingOut(false);
 
-      let nextHintKey: HintKey | null = null;
-      const startIndex = hintSequenceIndexRef.current;
-
-      for (let i = 0; i < hintOrder.length; i++) {
-        const checkIndex = (startIndex + i) % hintOrder.length;
-        const key = hintOrder[checkIndex];
-        if (key === "move_field") {
-          if (!userActions.move_field) {
-            nextHintKey = key;
-            hintSequenceIndexRef.current = checkIndex;
-            break;
-          }
-        } else {
-          if (!userActions[key]) {
-            nextHintKey = key;
-            hintSequenceIndexRef.current = checkIndex;
-            break;
-          }
-        }
-      }
-
-      if (nextHintKey) {
-        setCurrentHintMessage(hintMessagesMap[nextHintKey]);
-        setIsFadingOut(false);
-
-        hintTimerRef.current = setTimeout(() => {
-          const actionPerformed =
-            nextHintKey === "move_field"
-              ? userActions.move_field
-              : userActions[nextHintKey!];
-          if (!actionPerformed) {
-            setIsFadingOut(true);
-            setTimeout(() => {
-              hintSequenceIndexRef.current =
-                (hintSequenceIndexRef.current + 1) % hintOrder.length;
-              showNextHintInSequence();
-            }, 500);
-          } else {
-            setCurrentHintMessage(null);
-            setIsFadingOut(false);
-            showNextHintInSequence();
-          }
-        }, HINT_DISPLAY_DURATION);
-      } else {
+      const nextIndex = findNextHintIndex(hintIndexRef.current, userActions);
+      if (nextIndex === -1) {
         setCurrentHintMessage(null);
-        setIsFadingOut(false);
-        hintSequenceIndexRef.current = 0;
+        hintIndexRef.current = 0;
+        return;
       }
+
+      hintIndexRef.current = nextIndex;
+      setCurrentHintMessage(HINTS[nextIndex].message);
+
+      hintTimerRef.current = setTimeout(() => {
+        setIsFadingOut(true);
+        hintTimerRef.current = setTimeout(() => {
+          hintIndexRef.current = (hintIndexRef.current + 1) % HINTS.length;
+          showNextHint();
+        }, HINT_FADE_DURATION);
+      }, HINT_DISPLAY_DURATION);
     };
 
-    if (
-      Object.values(userActions).every((action) => !action) &&
-      currentHintMessage === null
-    ) {
-      hintTimerRef.current = setTimeout(
-        showNextHintInSequence,
-        HINT_INITIAL_DELAY,
-      );
-    } else if (Object.values(userActions).some((action) => action)) {
-      showNextHintInSequence();
+    const hasActed = Object.values(userActions).some(Boolean);
+    if (hasActed) {
+      showNextHint();
+    } else if (currentHintMessage === null) {
+      hintTimerRef.current = setTimeout(showNextHint, HINT_INITIAL_DELAY);
     }
 
-    return () => {
-      if (hintTimerRef.current) {
-        clearTimeout(hintTimerRef.current);
-      }
-    };
-  }, [userActions, currentHintMessage]); // userActions や currentHintMessage が変更されるたびにシーケンスを再評価
+    return () => clearTimeout(hintTimerRef.current);
+  }, [userActions, currentHintMessage]);
 
-  return {
-    currentHintMessage,
-    isFadingOut,
-    registerAction,
-  };
+  return { currentHintMessage, isFadingOut, registerAction };
 };

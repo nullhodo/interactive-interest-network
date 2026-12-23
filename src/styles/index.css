@@ -7,20 +7,6 @@ body {
   overflow: hidden;
 }
 
-:root {
-  /* 輝きアニメーションのパラメータ設定 */
-  --shine-duration: 4s; /* 輝きが1周走る全体の周期（待機時間含む） */
-  --shine-active-duration: 2.5s; /* 実際に光が走っている時間（秒） */
-  --shine-color: #ffffff; /* 反射光の色 */
-  --shine-max-opacity: 0.7; /* 光の芯の最大不透明度 (0.0〜1.0) */
-
-  /* 輝きのグラデーションの向き (角度) */
-  --shine-angle-x1: 0%;
-  --shine-angle-y1: 0%;
-  --shine-angle-x2: 100%;
-  --shine-angle-y2: 100%;
-}
-
 /* Main Container (Tailwind: relative flex flex-col items-center justify-center h-screen w-screen bg-gray-100 overflow-hidden) */
 .app-container {
   position: relative;
@@ -65,10 +51,21 @@ body {
   pointer-events: none;
 }
 
-/* D3 Ellipse/Path Node */
-.node-ellipse,
+/* D3 Node */
 .node-path {
+  filter: drop-shadow(3px 3px 6px rgba(0, 0, 0, 0.25))
+    drop-shadow(-3px -3px 6px rgba(255, 255, 255, 0.8));
   transition: all 0.3s ease-in-out;
+}
+
+.node-shine,
+.node-text {
+  pointer-events: none;
+}
+
+.node-text {
+  font-weight: bold;
+  transition: font-size 0.3s ease-in-out;
 }
 
 /* Reflective pulse animation */
@@ -128,61 +125,29 @@ body {
 }
 
 /*
-  光の反射が走るアニメーション
-
-  不透明度と時間経過 (%) の関係図
-  1.0 |
-  0.9 |         /\
-  0.8 |        /  \          /\          /\
-  0.7 |       /    \        /  \        /  \
-  0.6 |      /      \      /    \      /    \
-  0.5 |     /        \    /      \    /      \
-  0.4 |    /          \  /        \  /        \
-  0.3 |   /            \/          \/          \
-  0.2 |  /                                      \
-  0.1 | /                                        \___________
-  0.0 +-------------------------------------------------------> Time (%)
-     0%   18%        30%   45%   58%   72%   82%       100%
-
-  位置 (transform: translate(x, y)) の変化:
-     [-50%, -50%] -------------------------> [50%, 50%]  (0% から 82% で移動)
-                                             [50%, 50%]  (82% から 100% は右下で待機)
+  光の反射が左上から右下へ走るアニメーション
+  1周4秒のうち最初の2.5秒 (62.5%) で走り、残りは次の周まで待機する
 */
 @keyframes shine-sweep {
   0% {
-    transform: translate(-50%, -50%);
+    transform: translate(-35%, -35%);
     opacity: 0;
   }
-  5% {
-    opacity: 0.1;
+  9.38% {
+    opacity: 1;
   }
-  18% {
-    opacity: 0.9; /* 1回目の輝き */
+  53.13% {
+    opacity: 1;
   }
-  30% {
-    opacity: 0.25; /* 滑らかに暗く */
-  }
-  45% {
-    opacity: 0.85; /* 2回目の輝き */
-  }
-  58% {
-    opacity: 0.2; /* 滑らかに暗く */
-  }
-  72% {
-    opacity: 0.8; /* 3回目の輝き */
-  }
-  82% {
-    transform: translate(50%, 50%);
-    opacity: 0; /* 右下に抜けると同時に消滅 */
-  }
+  62.5%,
   100% {
-    transform: translate(50%, 50%);
-    opacity: 0; /* 次の周までの短い待機 */
+    transform: translate(35%, 35%);
+    opacity: 0;
   }
 }
 
 .animate-shine {
-  animation: shine-sweep var(--shine-duration) infinite linear;
+  animation: shine-sweep 4s infinite linear;
   transform-origin: center;
 }
 
