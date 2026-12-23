@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useInteractionHints } from "../hooks/useInteractionHints";
 import type { InterestNode, SimulationLink, SimulationNode } from "../types";
 import {
+  buildChildrenMap,
   generateNodesAndLinks as buildGraphData,
-  getHasChildrenSet,
 } from "../utils/graphUtils";
 import {
   getNodeRadius,
@@ -153,6 +153,7 @@ export const WordCloud = ({ data }: WordCloudProps) => {
 
     return buildGraphData(
       data,
+      buildChildrenMap(data),
       expandedNodeIds,
       currentSimulationNodesMap,
       currentWidth,
@@ -176,8 +177,7 @@ export const WordCloud = ({ data }: WordCloudProps) => {
       return;
     }
 
-    // 子ノードを持っているノードのセットを作成
-    const hasChildrenSet = getHasChildrenSet(data);
+    const childrenMap = buildChildrenMap(data);
 
     const simulation = simulationRef.current;
     const svg = d3.select(svgRef.current);
@@ -342,8 +342,8 @@ export const WordCloud = ({ data }: WordCloudProps) => {
         return getSuperellipsePath(rx, ry);
       })
       .attr("fill", (d) =>
-        d.themeColor
-          ? `url(#themeGradient-${d.themeColor.replace(/[^\w]/g, "")})`
+        d.data.themeColor
+          ? `url(#themeGradient-${d.data.themeColor.replace(/[^\w]/g, "")})`
           : `url(#stoneGradient)`,
       )
       .attr("stroke", "none")
@@ -353,7 +353,7 @@ export const WordCloud = ({ data }: WordCloudProps) => {
         "drop-shadow(3px 3px 6px rgba(0,0,0,0.25)) drop-shadow(-3px -3px 6px rgba(255,255,255,0.8))",
       )
       .attr("class", (d) => {
-        const isPulse = hasChildrenSet.has(d.id) && !expandedNodeIds.has(d.id);
+        const isPulse = childrenMap.has(d.id) && !expandedNodeIds.has(d.id);
         return `node-path ${isPulse ? "animate-reflective-pulse" : ""}`;
       });
 
@@ -371,7 +371,7 @@ export const WordCloud = ({ data }: WordCloudProps) => {
       .attr("fill", "url(#shineGradient)")
       .style("pointer-events", "none")
       .attr("class", (d) => {
-        const isPulse = hasChildrenSet.has(d.id) && !expandedNodeIds.has(d.id);
+        const isPulse = childrenMap.has(d.id) && !expandedNodeIds.has(d.id);
         return isPulse ? "animate-shine" : "hidden-shine";
       });
 
@@ -423,11 +423,11 @@ export const WordCloud = ({ data }: WordCloudProps) => {
 
     // --- Update (既存ノードの状態更新) ---
     nodeSelection.select("path.node-path").attr("class", (d) => {
-      const isPulse = hasChildrenSet.has(d.id) && !expandedNodeIds.has(d.id);
+      const isPulse = childrenMap.has(d.id) && !expandedNodeIds.has(d.id);
       return `node-path ${isPulse ? "animate-reflective-pulse" : ""}`;
     });
     nodeSelection.select("rect").attr("class", (d) => {
-      const isPulse = hasChildrenSet.has(d.id) && !expandedNodeIds.has(d.id);
+      const isPulse = childrenMap.has(d.id) && !expandedNodeIds.has(d.id);
       return isPulse ? "animate-shine" : "hidden-shine";
     });
 

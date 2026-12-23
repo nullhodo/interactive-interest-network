@@ -1,10 +1,28 @@
 import type { InterestNode, SimulationLink, SimulationNode } from "../types";
 
 /**
+ * 親の名前 → 子の名前の隣接リストを作成する
+ */
+export const buildChildrenMap = (
+  data: InterestNode[],
+): Map<string, string[]> => {
+  const childrenMap = new Map<string, string[]>();
+  data.forEach((node) => {
+    node.parents?.forEach((parent) => {
+      const children = childrenMap.get(parent);
+      if (children) children.push(node.name);
+      else childrenMap.set(parent, [node.name]);
+    });
+  });
+  return childrenMap;
+};
+
+/**
  * データを元に、現在表示すべきノードとリンクを計算する関数
  */
 export const generateNodesAndLinks = (
   data: InterestNode[],
+  childrenMap: Map<string, string[]>,
   expandedNodeIds: Set<string>,
   currentSimulationNodesMap: Map<string, SimulationNode>,
   currentWidth: number,
@@ -13,21 +31,9 @@ export const generateNodesAndLinks = (
   const newNodes: SimulationNode[] = [];
   const newLinks: SimulationLink[] = [];
 
-  // 1. ノードマップと親 → 子の隣接リストを作成
   const nodeMap = new Map<string, InterestNode>(data.map((d) => [d.name, d]));
-  const childrenMap = new Map<string, string[]>();
-  data.forEach((node) => {
-    if (node.parents) {
-      node.parents.forEach((parent) => {
-        if (!childrenMap.has(parent)) {
-          childrenMap.set(parent, []);
-        }
-        childrenMap.get(parent)!.push(node.name);
-      });
-    }
-  });
 
-  // 2. BFSで表示するノード、深さ、主要な親を決定
+  // 1. BFSで表示するノード、深さ、主要な親を決定
   const visibleNodeNames = new Set<string>();
   const nodeDepths = new Map<string, number>();
   const nodeParent = new Map<string, string | null>();
@@ -60,7 +66,7 @@ export const generateNodesAndLinks = (
     }
   }
 
-  // 3. 表示対象ノードから SimulationNode を作成
+  // 2. 表示対象ノードから SimulationNode を作成
   visibleNodeNames.forEach((name) => {
     const nodeData = nodeMap.get(name);
     if (!nodeData) return;
@@ -75,7 +81,6 @@ export const generateNodesAndLinks = (
       depth,
       parentId,
       data: nodeData,
-      themeColor: nodeData.themeColor ?? null,
     };
 
     const oldSimulationNode = currentSimulationNodesMap.get(id);
@@ -102,16 +107,14 @@ export const generateNodesAndLinks = (
         newNode.x = parentSimNode.x + Math.cos(angle) * radius;
         newNode.y = parentSimNode.y + Math.sin(angle) * radius;
       } else {
-        newNode.x =
-          currentWidth / 2 + (Math.random() - 0.5) * currentWidth * 1.0;
-        newNode.y =
-          currentHeight / 2 + (Math.random() - 0.5) * currentHeight * 1.0;
+        newNode.x = currentWidth / 2 + (Math.random() - 0.5) * currentWidth;
+        newNode.y = currentHeight / 2 + (Math.random() - 0.5) * currentHeight;
       }
     }
     newNodes.push(newNode);
   });
 
-  // 4. 表示対象ノード間を結ぶリンクを生成
+  // 3. 表示対象ノード間を結ぶリンクを生成
   data.forEach((node) => {
     if (visibleNodeNames.has(node.name) && node.parents) {
       node.parents.forEach((parentName) => {
@@ -123,19 +126,4 @@ export const generateNodesAndLinks = (
   });
 
   return { newNodes, newLinks };
-};
-
-/**
- * 子ノードを持っているノードのセットを作成する
- */
-export const getHasChildrenSet = (data: InterestNode[]): Set<string> => {
-  const hasChildrenSet = new Set<string>();
-  data.forEach((node) => {
-    if (node.parents) {
-      node.parents.forEach((p) => {
-        hasChildrenSet.add(p);
-      });
-    }
-  });
-  return hasChildrenSet;
 };

@@ -1,4 +1,5 @@
 import type { InterestNode } from "../types";
+import { buildChildrenMap } from "../utils/graphUtils";
 import { baseCategories } from "./interestData";
 
 const calculateDynamicSaturation = (numElements: number): number => {
@@ -27,45 +28,23 @@ roots.forEach((root, index) => {
   );
 });
 
-// 3. 親→子の隣接リストを作成
-const childrenMap = new Map<string, string[]>();
-baseCategories.forEach((node) => {
-  if (node.parents) {
-    node.parents.forEach((parent) => {
-      if (!childrenMap.has(parent)) {
-        childrenMap.set(parent, []);
-      }
-      childrenMap.get(parent)!.push(node.name);
-    });
-  }
-});
-
-// 4. 各ノードがどのルートに所属するかをBFS（幅優先探索）で判定
-const nodeToRootMap = new Map<string, string>();
-const queue: { name: string; rootName: string }[] = [];
-
-roots.forEach((root) => {
-  nodeToRootMap.set(root.name, root.name);
-  queue.push({ name: root.name, rootName: root.name });
-});
+// 3. ルートの色を子孫へBFS（幅優先探索）で伝播させる (複数の親を持つノードは最も近いルートの色になる)
+const childrenMap = buildChildrenMap(baseCategories);
+const themeColors = new Map(rootColorMap);
+const queue = roots.map((root) => root.name);
 
 while (queue.length > 0) {
-  const { name, rootName } = queue.shift()!;
-  const children = childrenMap.get(name) || [];
-  children.forEach((childName) => {
-    if (!nodeToRootMap.has(childName)) {
-      nodeToRootMap.set(childName, rootName);
-      queue.push({ name: childName, rootName });
+  const name = queue.shift()!;
+  childrenMap.get(name)?.forEach((childName) => {
+    if (!themeColors.has(childName)) {
+      themeColors.set(childName, themeColors.get(name)!);
+      queue.push(childName);
     }
   });
 }
 
-// 5. 最終的なテーマカラーを適用してデータをエクスポート
-export const initialData: InterestNode[] = baseCategories.map((node) => {
-  const associatedRoot = nodeToRootMap.get(node.name) || "";
-  const themeColor = rootColorMap.get(associatedRoot) || null;
-  return {
-    ...node,
-    themeColor: themeColor || undefined,
-  };
-});
+// 4. 最終的なテーマカラーを適用してデータをエクスポート
+export const initialData: InterestNode[] = baseCategories.map((node) => ({
+  ...node,
+  themeColor: themeColors.get(node.name),
+}));
