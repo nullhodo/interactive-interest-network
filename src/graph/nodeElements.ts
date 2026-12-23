@@ -1,6 +1,6 @@
 import * as d3 from "d3";
 import type { SimulationNode } from "../types";
-import { getSafeSvgId, getSuperellipsePath } from "../utils/nodeUtils";
+import { getSafeSvgId, getStonePath } from "../utils/nodeUtils";
 import {
   getThemeGradientId,
   SHINE_GRADIENT_ID,
@@ -19,7 +19,7 @@ const LINK_TEXT_COLOR = "#4d91daff";
 const TEXT_COLOR = "#555";
 
 const getNodePath = ({ layout }: SimulationNode) =>
-  getSuperellipsePath(layout.rx, layout.ry);
+  getStonePath(layout.rx, layout.ry);
 
 const getClipId = (d: SimulationNode) => `clip-${getSafeSvgId(d.id)}`;
 

@@ -1,4 +1,4 @@
-import { SUPERELLIPSE_EXPONENT, valueByDepth } from "../utils/nodeUtils";
+import { getCornerWidthRatio, valueByDepth } from "../utils/nodeUtils";
 
 export interface NodeLayout {
   rx: number;
@@ -46,15 +46,12 @@ export const getNodeLayout = (name: string, depth: number): NodeLayout => {
   const textHeight = (centerLine * 2 * LINE_HEIGHT_EM + 1) * fontSize;
   const ry = textHeight / 2 + valueByDepth(MARGINS_Y, depth);
 
-  // 石は上下に向かって細くなるため、行ごとにその高さでの幅から必要な rx を求める
+  // 石の端は上下に向かって細くなるため、行ごとにその高さで細くなる分を足す
   const requiredRx = lineWidths.map((width, i) => {
     const lineEdgeY =
       (Math.abs(i - centerLine) * LINE_HEIGHT_EM + 0.5) * fontSize;
-    const widthRatio =
-      (1 - (lineEdgeY / ry) ** SUPERELLIPSE_EXPONENT) **
-      (1 / SUPERELLIPSE_EXPONENT);
-    const halfWidth = (width * fontSize) / 2 + valueByDepth(MARGINS_X, depth);
-    return halfWidth / widthRatio;
+    const taper = ry * (1 - getCornerWidthRatio(lineEdgeY / ry));
+    return (width * fontSize) / 2 + valueByDepth(MARGINS_X, depth) + taper;
   });
 
   return { rx: Math.max(ry * MIN_ASPECT_RATIO, ...requiredRx), ry, fontSize };
