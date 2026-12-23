@@ -71,7 +71,12 @@ export const createNetworkGraph = (
     .scaleExtent(ZOOM_EXTENT)
     .on("zoom", (event) => {
       mainGroup.attr("transform", event.transform);
-      if (event.sourceEvent?.type === "wheel") onAction("scrolled");
+      // キーボード操作による移動では sourceEvent がない
+      const eventType = event.sourceEvent?.type;
+      if (eventType === "wheel") onAction("scrolled");
+      if (eventType === "mousemove" || eventType === "touchmove") {
+        onAction("moved");
+      }
     });
   svg.call(zoom).on("dblclick.zoom", null);
 
