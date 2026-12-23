@@ -1,13 +1,13 @@
 import type { InterestNode } from "../types";
 
 // サンプルデータ: 趣味や興味のつながりを表す複雑なネットワーク構成例
-// 実際の自分のデータを使用する場合は、このファイルをコピーして `interestData.ts` を作成してください。
-// `interestData.ts` は .gitignore によって Git の管理対象から外れるようになっています。
+// 自分のデータを使用する場合は、`interestData.ts` の内容をこの形式で書き換えてください。
+// 色はルートノードごとに自動で割り当てられます。
 export const baseCategories: InterestNode[] = [
   // --- ルートノード (isRoot: true) ---
-  { name: "テクノロジー", isRoot: true, themeColor: "blue" },
-  { name: "デザイン", isRoot: true, themeColor: "pink" },
-  { name: "サイエンス", isRoot: true, themeColor: "green" },
+  { name: "テクノロジー", isRoot: true },
+  { name: "デザイン", isRoot: true },
+  { name: "サイエンス", isRoot: true },
   { name: "カルチャー", isRoot: true },
 
   // --- テクノロジーの配下 ---
@@ -40,7 +40,6 @@ export const baseCategories: InterestNode[] = [
   {
     name: "モジュラー\nシンセ",
     parents: ["シンセサイザー"],
-    themeColor: "orange",
   },
   { name: "生成AI", parents: ["AI・機械学習"] },
   { name: "LLM", parents: ["生成AI"] },

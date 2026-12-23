@@ -51,7 +51,7 @@ Webサイト: https://interest.nullhodo.com/
 
   - **斥力の動的 alpha 制御**
 
-    展開・収納によりノード数が変化した際、急な斥力変化で周囲のノードが弾け飛ばないよう、再始動時の `alpha` を `0.08` に抑制して穏やかに再配置します。
+    展開・収納によりノード数が変化した際、急な斥力変化で周囲のノードが弾け飛ばないよう、再始動時の `alpha` を展開時 `0.1`、収納時 `0.08` に抑制して穏やかに再配置します。
 
 - **操作**
   - **展開/収納**
@@ -96,13 +96,13 @@ Webサイト: https://interest.nullhodo.com/
 │   ├── components/
 │   │   └── WordCloud.tsx # D3.jsシミュレーションの初期化、データ結合(Enter/Update/Exit)、描画、UIイベントハンドラ
 │   ├── data/
-│   │   ├── interestData.ts         # 実際のデータ（Git管理外）
+│   │   ├── interestData.ts         # 実際のデータ
 │   │   ├── interestData.example.ts # ダミーデータテンプレート
-│   │   └── initialData.ts          # データ前処理（BFSによるルートカラー・深さ・主要親の伝播）
+│   │   └── initialData.ts          # データ前処理（BFSによるルートカラーの伝播）
 │   ├── utils/
 │   │   ├── graphUtils.ts   # 展開状態から表示対象ノード/リンクを算出するグラフアルゴリズム
 │   │   ├── nodeUtils.ts    # ノードサイズ計算やsuperellipseパス生成などの純粋関数
-│   │   └── svgDefs.ts      # 影・グラデーション・反射光などSVG <defs> の定義ロジック
+│   │   └── svgDefs.ts      # グラデーション・反射光などSVG <defs> の定義ロジック
 │   └── styles/
 │       └── index.css
 ```
