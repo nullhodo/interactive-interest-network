@@ -4,6 +4,8 @@
 インタラクティブ性やゲーム性を楽しみながら私について知ることができるかも。
 Webサイト: https://interest.nullhodo.com/
 
+![項目を順に開いて枝を広げ、最後に白い石の見た目へ切り替える様子](docs/demo.gif)
+
 ## プロジェクト概要
 
 - **目的**
@@ -96,6 +98,8 @@ Webサイト: https://interest.nullhodo.com/
 ├── index.html
 ├── biome.json            # BiomeのLinter / Formatterの設定・フォーマットルール
 ├── package.json          # 依存関係、ビルドスクリプトの定義
+├── docs/
+│   └── demo.gif # READMEに載せる紹介GIF
 ├── public/
 │   └── favicon.ico # nullhodo.com と同じアイコン
 ├── src/
