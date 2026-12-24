@@ -1,3 +1,5 @@
+export const LINE_HEIGHT_EM = 1.2;
+
 /** 深さごとの値の表を引く。表より深い階層には最後の値を使う */
 export const valueByDepth = (values: number[], depth: number): number =>
   values[Math.min(depth, values.length - 1)];
@@ -35,10 +37,4 @@ export const getStonePath = (rx: number, ry: number): string => {
     ...reversed.map(({ x, y }) => ({ x, y: -y })),
   ];
   return `M ${points.map(({ x, y }) => `${x} ${y}`).join(" L ")} Z`;
-};
-
-// SVGのID属性などで使用できる安全な文字列を生成する関数（日本語・特殊文字対応）
-// 日本語名のノードでも光の反射のクリッピングが正しく動くようにするため
-export const getSafeSvgId = (str: string): string => {
-  return encodeURIComponent(str).replace(/%/g, "_").replace(/[^\w]/g, "_");
 };

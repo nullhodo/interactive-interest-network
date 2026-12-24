@@ -1,26 +1,25 @@
 import * as d3 from "d3";
 import type { UserAction } from "../hooks/useInteractionHints";
+import { THEMES } from "../themes";
+import type { Point, Theme } from "../themes/types";
 import type { InterestNode, SimulationLink, SimulationNode } from "../types";
 import { buildChildrenMap, generateNodesAndLinks } from "../utils/graphUtils";
-import { defineSvgGradients } from "../utils/svgDefs";
 import {
   appendNodeContent,
-  updateNodeHighlight,
   updateNodeSize,
+  updateNodeState,
 } from "./nodeElements";
-import { getNodeLayout } from "./nodeLayout";
 import { createSimulation } from "./simulation";
+import { createViewport } from "./viewport";
 
 const ANIMATION_DURATION = 350;
 const COLLAPSED_SCALE = "scale(0.1)";
-const ZOOM_EXTENT: [number, number] = [0.1, 4];
 
 // 再配置の勢い。大きいと周囲のノードが弾け飛ぶため小さく抑える
 const LAYOUT_ALPHA = 0.1;
 const COLLAPSE_ALPHA = 0.08;
 const DRAG_ALPHA_TARGET = 0.3;
-
-type Point = { x: number; y: number };
+const INITIAL_TICKS = 200; // 最初の配置は、表示する前に落ち着かせる
 
 interface NetworkGraphHandlers {
   onToggle: (nodeId: string) => void;
@@ -29,6 +28,7 @@ interface NetworkGraphHandlers {
 
 export interface NetworkGraph {
   render: (expandedNodeIds: Set<string>) => void;
+  setTheme: (theme: Theme) => void;
   pan: (dx: number, dy: number) => void;
   destroy: () => void;
 }
@@ -43,6 +43,23 @@ const interpolatePoint = (from: Point, to: Point, t: number): Point => ({
   y: from.y + (to.y - from.y) * t,
 });
 
+/** 今の見た目での大きさと、どの見た目でも重ならない半径を求める */
+const measureNode = (
+  theme: Theme,
+  { name, url }: InterestNode,
+  depth: number,
+) => {
+  const hasUrl = url !== undefined;
+  const sizes = Object.values(THEMES).map((t) => {
+    const { rx, ry } = t.getNodeLayout(name, depth, hasUrl);
+    return Math.max(rx, ry);
+  });
+  return {
+    layout: theme.getNodeLayout(name, depth, hasUrl),
+    collisionRadius: Math.max(...sizes),
+  };
+};
+
 const releaseNode = (node: SimulationNode) => {
   node.fx = null;
   node.fy = null;
@@ -53,46 +70,51 @@ const pinNode = (node: SimulationNode) => {
   node.fy = node.y;
 };
 
+/** 最後に開いて今も見えているノードから、ルートまでの経路を求める */
+const getCurrentPath = (
+  nodeMap: Map<string, SimulationNode>,
+  expandedNodeIds: Set<string>,
+): Set<string> => {
+  const path = new Set<string>();
+  let id = [...expandedNodeIds].reverse().find((id) => nodeMap.has(id)) ?? null;
+  while (id !== null) {
+    path.add(id);
+    id = nodeMap.get(id)?.parentId ?? null;
+  }
+  return path;
+};
+
 /** SVG 要素の中に、ズーム・ドラッグ・展開ができるネットワーク図を作る */
 export const createNetworkGraph = (
   svgElement: SVGSVGElement,
   data: InterestNode[],
+  initialTheme: Theme,
   { onToggle, onAction }: NetworkGraphHandlers,
 ): NetworkGraph => {
   const childrenMap = buildChildrenMap(data);
-  const { simulation, setGraph, refreshNodes, setCenter } = createSimulation(
-    svgElement.clientWidth,
-    svgElement.clientHeight,
-  );
+  const { simulation, setGraph, refreshNodes, setAspectRatio } =
+    createSimulation();
+  const updateAspectRatio = () =>
+    setAspectRatio(svgElement.clientWidth / svgElement.clientHeight);
+  updateAspectRatio();
+  let theme = initialTheme;
 
   const svg = d3.select(svgElement);
-  defineSvgGradients(svg, data);
   const mainGroup = svg.append("g").attr("class", "main-group");
   const linksGroup = mainGroup.append("g").attr("class", "links-group");
   const nodesGroup = mainGroup.append("g").attr("class", "nodes-group");
 
-  const zoom = d3
-    .zoom<SVGSVGElement, unknown>()
-    .scaleExtent(ZOOM_EXTENT)
-    .on("zoom", (event) => {
-      mainGroup.attr("transform", event.transform);
-      // キーボード操作による移動では sourceEvent がない
-      const eventType = event.sourceEvent?.type;
-      if (eventType === "wheel") onAction("scrolled");
-      if (eventType === "mousemove" || eventType === "touchmove") {
-        onAction("moved");
-      }
-    });
-  svg.call(zoom).on("dblclick.zoom", null);
+  const viewport = createViewport(svg, mainGroup, onAction);
 
   const drag = d3
     .drag<SVGGElement, SimulationNode>()
     .on("start", (event, d) => {
       if (!event.active) simulation.alphaTarget(DRAG_ALPHA_TARGET).restart();
       pinNode(d);
-      onAction("moved");
     })
     .on("drag", (event, d) => {
+      viewport.stopAutoFit();
+      onAction("moved");
       d.fx = event.x;
       d.fy = event.y;
     })
@@ -115,24 +137,36 @@ export const createNetworkGraph = (
     if (d.data.url) {
       window.open(d.data.url, "_blank");
       event.stopPropagation();
-    } else {
+    } else if (childrenMap.has(d.id)) {
       onToggle(d.id);
     }
   };
 
   const handleResize = () => {
-    setCenter(svgElement.clientWidth, svgElement.clientHeight);
+    updateAspectRatio();
     simulation.alpha(LAYOUT_ALPHA).restart();
   };
   window.addEventListener("resize", handleResize);
 
-  // フォントは文字を表示してから読み込まれるため、読み込み後に測り直す
-  const handleFontsLoaded = () => {
+  /** 今の見た目で大きさを測り直し、配置に影響する変化があったかを返す */
+  const remeasureNodes = (): boolean => {
+    let hasRadiusChanged = false;
     const nodes = nodesGroup.selectAll<SVGGElement, SimulationNode>("g.node");
     nodes.each((d) => {
-      d.layout = getNodeLayout(d.name, d.depth);
+      const { layout, collisionRadius } = measureNode(theme, d.data, d.depth);
+      if (Math.abs(collisionRadius - d.collisionRadius) > 1) {
+        hasRadiusChanged = true;
+      }
+      d.layout = layout;
+      d.collisionRadius = collisionRadius;
     });
     updateNodeSize(nodes);
+    return hasRadiusChanged;
+  };
+
+  // フォントは文字を表示してから読み込まれるため、読み込み後に測り直す
+  const handleFontsLoaded = () => {
+    if (!remeasureNodes()) return;
     refreshNodes();
     simulation.alpha(Math.max(simulation.alpha(), LAYOUT_ALPHA)).restart();
   };
@@ -140,15 +174,15 @@ export const createNetworkGraph = (
 
   const joinLinks = (links: SimulationLink[]) => {
     const update = linksGroup
-      .selectAll<SVGLineElement, SimulationLink>("line")
+      .selectAll<SVGPathElement, SimulationLink>("path")
       .data(links, (d) => `${getEndId(d.source)}-${getEndId(d.target)}`);
 
     const enter = update
       .enter()
-      .append("line")
-      .attr("stroke", "#999")
-      .attr("stroke-opacity", 0);
-    enter.transition().duration(ANIMATION_DURATION).attr("stroke-opacity", 0.6);
+      .append("path")
+      .attr("class", "link")
+      .style("opacity", 0);
+    enter.transition().duration(ANIMATION_DURATION).style("opacity", 1);
 
     const exit = update.exit<SimulationLink>();
     exit.transition().duration(ANIMATION_DURATION).style("opacity", 0).remove();
@@ -169,7 +203,6 @@ export const createNetworkGraph = (
         d.enterProgress = 0;
       })
       .attr("transform", (d) => `translate(${d.x ?? 0},${d.y ?? 0})`)
-      .style("cursor", (d) => (d.data.url ? "pointer" : "grab"))
       .call(drag)
       .on("click", handleNodeClick);
     enter
@@ -219,26 +252,48 @@ export const createNetworkGraph = (
     return { visible, exit };
   };
 
+  let placeAll = () => {};
+  simulation.on("tick", () => {
+    placeAll();
+    viewport.fit(simulation.nodes());
+  });
+
   const render = (expandedNodeIds: Set<string>) => {
     const { newNodes, newLinks } = generateNodesAndLinks(
       data,
       childrenMap,
       expandedNodeIds,
       new Map(simulation.nodes().map((node) => [node.id, node])),
-      svgElement.clientWidth,
-      svgElement.clientHeight,
+      (node, depth) => measureNode(theme, node, depth),
     );
+    const isFirstRender = simulation.nodes().length === 0;
     setGraph(newNodes, newLinks);
+    if (isFirstRender) simulation.alpha(1).tick(INITIAL_TICKS);
 
     const links = joinLinks(newLinks);
     const nodes = joinNodes(newNodes);
     updateNodeSize(nodes.visible);
-    updateNodeHighlight(
-      nodes.visible,
-      (d) => childrenMap.has(d.id) && !expandedNodeIds.has(d.id),
-    );
 
-    simulation.on("tick", () => {
+    const nodeMap = new Map(newNodes.map((node) => [node.id, node]));
+    const currentPath = getCurrentPath(nodeMap, expandedNodeIds);
+    updateNodeState(nodes.visible, (d) => {
+      const children = childrenMap.get(d.id) ?? [];
+      return {
+        isCurrent: currentPath.has(d.id),
+        isExpandable:
+          !expandedNodeIds.has(d.id) && children.some((id) => !nodeMap.has(id)),
+        hasChildren: children.length > 0,
+      };
+    });
+    links.visible.classed("is-current", (d) => {
+      const targetId = getEndId(d.target);
+      return (
+        currentPath.has(targetId) &&
+        nodeMap.get(targetId)?.parentId === getEndId(d.source)
+      );
+    });
+
+    placeAll = () => {
       const simNodes = new Map(simulation.nodes().map((n) => [n.id, n]));
       const positions = new Map<string, Point>();
 
@@ -258,12 +313,10 @@ export const createNetworkGraph = (
       };
       const placeLinks = (selection: typeof links.visible) => {
         const getPosition = (end: string | SimulationNode) =>
-          positions.get(getEndId(end));
-        selection
-          .attr("x1", (d) => getPosition(d.source)?.x ?? 0)
-          .attr("y1", (d) => getPosition(d.source)?.y ?? 0)
-          .attr("x2", (d) => getPosition(d.target)?.x ?? 0)
-          .attr("y2", (d) => getPosition(d.target)?.y ?? 0);
+          positions.get(getEndId(end)) ?? { x: 0, y: 0 };
+        selection.attr("d", (d) =>
+          theme.getLinkPath(getPosition(d.source), getPosition(d.target)),
+        );
       };
 
       // 出現中は親の位置から自分の位置へ飛び出す
@@ -282,7 +335,9 @@ export const createNetworkGraph = (
       });
       placeLinks(links.visible);
       placeLinks(links.exit);
-    });
+    };
+    placeAll();
+    if (isFirstRender) viewport.fit(newNodes, true);
 
     simulation
       .alpha(nodes.exit.empty() ? LAYOUT_ALPHA : COLLAPSE_ALPHA)
@@ -291,9 +346,14 @@ export const createNetworkGraph = (
 
   return {
     render,
-    pan: (dx, dy) => {
-      svg.call(zoom.transform, d3.zoomTransform(svgElement).translate(dx, dy));
+    setTheme: (newTheme) => {
+      if (theme === newTheme) return;
+      theme = newTheme;
+      remeasureNodes();
+      placeAll();
+      viewport.fit(simulation.nodes(), true);
     },
+    pan: viewport.pan,
     destroy: () => {
       window.removeEventListener("resize", handleResize);
       document.fonts.removeEventListener("loadingdone", handleFontsLoaded);

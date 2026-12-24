@@ -1,0 +1,23 @@
+export type ThemeId = "swiss" | "stone";
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface NodeLayout {
+  rx: number; // 横幅の半分
+  ry: number; // 縦幅の半分
+  fontSize: number;
+  path: string; // 輪郭
+  arrow: Point & { size: number }; // 外部リンクの矢印。size は一辺の半分
+  dot?: { y: number; r: number }; // まだ開けることを示す点
+}
+
+/** 図の見た目。色は index.css の data-theme ごとの指定で決める */
+export interface Theme {
+  id: ThemeId;
+  expandHint: string;
+  getNodeLayout: (name: string, depth: number, hasUrl: boolean) => NodeLayout;
+  getLinkPath: (source: Point, target: Point) => string;
+}
