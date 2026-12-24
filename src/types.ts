@@ -1,10 +1,9 @@
 import type * as d3 from "d3";
-import type { NodeLayout } from "./graph/nodeLayout";
+import type { NodeLayout } from "./themes/types";
 
 export interface InterestNode {
   name: string;
   url?: string;
-  themeColor?: string;
   isRoot?: boolean;
   parents?: string[];
 }
@@ -16,6 +15,7 @@ export interface SimulationNode extends d3.SimulationNodeDatum {
   parentId: string | null;
   data: InterestNode;
   layout: NodeLayout;
+  collisionRadius: number; // 見た目を切り替えても配置が変わらないよう、全テーマで最大の大きさ
   enterProgress?: number; // 出現アニメーションの進捗 (0〜1)
   exitProgress?: number; // 収納アニメーションの進捗 (0〜1)
 }

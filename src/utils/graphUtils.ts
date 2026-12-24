@@ -1,5 +1,6 @@
-import { getNodeLayout } from "../graph/nodeLayout";
 import type { InterestNode, SimulationLink, SimulationNode } from "../types";
+
+const INITIAL_SPREAD = 800; // ルートノードを最初に散らす範囲
 
 /**
  * 親の名前 → 子の名前の隣接リストを作成する
@@ -26,8 +27,10 @@ export const generateNodesAndLinks = (
   childrenMap: Map<string, string[]>,
   expandedNodeIds: Set<string>,
   currentSimulationNodesMap: Map<string, SimulationNode>,
-  currentWidth: number,
-  currentHeight: number,
+  measureNode: (
+    node: InterestNode,
+    depth: number,
+  ) => Pick<SimulationNode, "layout" | "collisionRadius">,
 ): { newNodes: SimulationNode[]; newLinks: SimulationLink[] } => {
   const newNodes: SimulationNode[] = [];
   const newLinks: SimulationLink[] = [];
@@ -82,7 +85,7 @@ export const generateNodesAndLinks = (
       depth,
       parentId,
       data: nodeData,
-      layout: getNodeLayout(name, depth),
+      ...measureNode(nodeData, depth),
     };
 
     const oldSimulationNode = currentSimulationNodesMap.get(id);
@@ -109,8 +112,8 @@ export const generateNodesAndLinks = (
         newNode.x = parentSimNode.x + Math.cos(angle) * radius;
         newNode.y = parentSimNode.y + Math.sin(angle) * radius;
       } else {
-        newNode.x = currentWidth / 2 + (Math.random() - 0.5) * currentWidth;
-        newNode.y = currentHeight / 2 + (Math.random() - 0.5) * currentHeight;
+        newNode.x = (Math.random() - 0.5) * INITIAL_SPREAD;
+        newNode.y = (Math.random() - 0.5) * INITIAL_SPREAD;
       }
     }
     newNodes.push(newNode);

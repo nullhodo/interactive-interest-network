@@ -6,20 +6,16 @@ const HINT_INITIAL_DELAY = 5000; // 最初のヒントが表示されるまで�
 const HINT_DISPLAY_DURATION = 7000; // 各ヒントが表示される時間
 const HINT_FADE_DURATION = 500; // index.css の .fade-out の長さに合わせる
 
-const HINTS: { action: UserAction; message: string }[] = [
-  { action: "clicked", message: "輝いている石をクリックして展開" },
-  { action: "moved", message: "ドラッグでフィールドを移動" },
-  { action: "scrolled", message: "スクロールでズーム" },
-];
+const HINT_ACTIONS: UserAction[] = ["clicked", "moved", "scrolled"];
 
 /** startIndex から順に巡回し、まだ行われていない操作のヒントの位置を返す (なければ -1) */
 const findNextHintIndex = (
   startIndex: number,
   userActions: Record<UserAction, boolean>,
 ): number => {
-  for (let i = 0; i < HINTS.length; i++) {
-    const index = (startIndex + i) % HINTS.length;
-    if (!userActions[HINTS[index].action]) return index;
+  for (let i = 0; i < HINT_ACTIONS.length; i++) {
+    const index = (startIndex + i) % HINT_ACTIONS.length;
+    if (!userActions[HINT_ACTIONS[index]]) return index;
   }
   return -1;
 };
@@ -30,9 +26,7 @@ export const useInteractionHints = () => {
     moved: false,
     scrolled: false,
   });
-  const [currentHintMessage, setCurrentHintMessage] = useState<string | null>(
-    null,
-  );
+  const [currentHint, setCurrentHint] = useState<UserAction | null>(null);
   const [isFadingOut, setIsFadingOut] = useState(false);
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
@@ -51,18 +45,19 @@ export const useInteractionHints = () => {
 
       const nextIndex = findNextHintIndex(hintIndexRef.current, userActions);
       if (nextIndex === -1) {
-        setCurrentHintMessage(null);
+        setCurrentHint(null);
         hintIndexRef.current = 0;
         return;
       }
 
       hintIndexRef.current = nextIndex;
-      setCurrentHintMessage(HINTS[nextIndex].message);
+      setCurrentHint(HINT_ACTIONS[nextIndex]);
 
       hintTimerRef.current = setTimeout(() => {
         setIsFadingOut(true);
         hintTimerRef.current = setTimeout(() => {
-          hintIndexRef.current = (hintIndexRef.current + 1) % HINTS.length;
+          hintIndexRef.current =
+            (hintIndexRef.current + 1) % HINT_ACTIONS.length;
           showNextHint();
         }, HINT_FADE_DURATION);
       }, HINT_DISPLAY_DURATION);
@@ -71,12 +66,12 @@ export const useInteractionHints = () => {
     const hasActed = Object.values(userActions).some(Boolean);
     if (hasActed) {
       showNextHint();
-    } else if (currentHintMessage === null) {
+    } else if (currentHint === null) {
       hintTimerRef.current = setTimeout(showNextHint, HINT_INITIAL_DELAY);
     }
 
     return () => clearTimeout(hintTimerRef.current);
-  }, [userActions, currentHintMessage]);
+  }, [userActions, currentHint]);
 
-  return { currentHintMessage, isFadingOut, registerAction };
+  return { currentHint, isFadingOut, registerAction };
 };
