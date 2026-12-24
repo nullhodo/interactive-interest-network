@@ -96,6 +96,8 @@ Webサイト: https://interest.nullhodo.com/
 ├── index.html
 ├── biome.json            # BiomeのLinter / Formatterの設定・フォーマットルール
 ├── package.json          # 依存関係、ビルドスクリプトの定義
+├── public/
+│   └── favicon.ico # nullhodo.com と同じアイコン
 ├── src/
 │   ├── main.tsx
 │   ├── App.tsx
