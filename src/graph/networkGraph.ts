@@ -59,12 +59,12 @@ const measureNode = (
   const label = locale === "en" ? (nameEn ?? name) : name;
   const hasUrl = url !== undefined;
   const sizes = Object.values(THEMES).map((t) => {
-    const { rx, ry } = t.getNodeLayout(label, depth, hasUrl);
+    const { rx, ry } = t.getNodeLayout(label, depth, hasUrl, locale);
     return Math.max(rx, ry);
   });
   return {
     label,
-    layout: theme.getNodeLayout(label, depth, hasUrl),
+    layout: theme.getNodeLayout(label, depth, hasUrl, locale),
     collisionRadius: Math.max(...sizes),
   };
 };

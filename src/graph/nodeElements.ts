@@ -37,8 +37,7 @@ export const appendNodeContent = (content: NodeSelection) => {
   content
     .append("text")
     .attr("class", "node-text")
-    .attr("text-anchor", "middle")
-    .attr("dominant-baseline", "central");
+    .attr("text-anchor", "middle");
 };
 
 /** 名前を表示し、輪郭、文字、印の大きさを layout に合わせる */
@@ -55,16 +54,26 @@ export const updateNodeContent = (nodes: NodeSelection) => {
   nodes
     .select(".node-text")
     .style("font-size", (d) => `${d.layout.fontSize}px`)
+    .attr("dominant-baseline", (d) =>
+      d.layout.text.latinCapHeight === null ? "central" : "alphabetic",
+    )
     .each(function (d) {
-      const lines = d.label.split("\n");
-      const firstLineOffset = (-(lines.length - 1) * LINE_HEIGHT_EM) / 2;
+      const { lines, latinCapHeight } = d.layout.text;
+      // 欧文だけの名前は、大文字の高さの中央を枠の中央に合わせる
+      const firstLineOffset =
+        (-(lines.length - 1) * LINE_HEIGHT_EM) / 2 + (latinCapHeight ?? 0) / 2;
       d3.select(this)
-        .selectAll("tspan")
+        .selectAll("tspan.line")
         .data(lines)
         .join("tspan")
+        .attr("class", "line")
         .attr("x", 0)
         .attr("dy", (_, i) => `${i === 0 ? firstLineOffset : LINE_HEIGHT_EM}em`)
-        .text((line) => line);
+        .selectAll("tspan")
+        .data((segments) => segments)
+        .join("tspan")
+        .attr("dx", ({ gap }) => (gap === 0 ? null : `${gap}em`))
+        .text(({ text }) => text);
     });
 };
 
