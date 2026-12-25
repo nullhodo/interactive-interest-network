@@ -21,7 +21,6 @@ const MIN_ASPECT_RATIO = 1.2; // 短い名前でも縦長にならないよう�
 /** 白い石。文字の実際の大きさに深さごとの余白を足して、石の大きさを決める */
 export const stoneTheme: Theme = {
   id: "stone",
-  expandHint: "点のついた石をクリックして展開",
 
   getNodeLayout: (name, depth) => {
     const lineWidths = measureLineWidths(name, FONT_WEIGHT, FONT_FAMILY);

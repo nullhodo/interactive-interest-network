@@ -25,7 +25,7 @@ const getArrowPath = ({ layout }: SimulationNode) => {
   ].join("");
 };
 
-/** ノード1つ分の要素を追加する。大きさは updateNodeSize、色は CSS で決める */
+/** ノード1つ分の要素を追加する。名前と大きさは updateNodeContent、色は CSS で決める */
 export const appendNodeContent = (content: NodeSelection) => {
   content.append("path").attr("class", "node-path");
   content.append("circle").attr("class", "node-dot");
@@ -38,22 +38,11 @@ export const appendNodeContent = (content: NodeSelection) => {
     .append("text")
     .attr("class", "node-text")
     .attr("text-anchor", "middle")
-    .attr("dominant-baseline", "central")
-    .each(function (d) {
-      const lines = d.name.split("\n");
-      const firstLineOffset = (-(lines.length - 1) * LINE_HEIGHT_EM) / 2;
-      d3.select(this)
-        .selectAll("tspan")
-        .data(lines)
-        .join("tspan")
-        .attr("x", 0)
-        .attr("dy", (_, i) => `${i === 0 ? firstLineOffset : LINE_HEIGHT_EM}em`)
-        .text((line) => line);
-    });
+    .attr("dominant-baseline", "central");
 };
 
-/** 輪郭、文字、印の大きさを layout に合わせる */
-export const updateNodeSize = (nodes: NodeSelection) => {
+/** 名前を表示し、輪郭、文字、印の大きさを layout に合わせる */
+export const updateNodeContent = (nodes: NodeSelection) => {
   nodes.select(".node-path").attr("d", (d) => d.layout.path);
   nodes
     .select(".node-dot")
@@ -65,7 +54,18 @@ export const updateNodeSize = (nodes: NodeSelection) => {
     .style("stroke-width", (d) => `${d.layout.arrow.size * 0.35}px`);
   nodes
     .select(".node-text")
-    .style("font-size", (d) => `${d.layout.fontSize}px`);
+    .style("font-size", (d) => `${d.layout.fontSize}px`)
+    .each(function (d) {
+      const lines = d.label.split("\n");
+      const firstLineOffset = (-(lines.length - 1) * LINE_HEIGHT_EM) / 2;
+      d3.select(this)
+        .selectAll("tspan")
+        .data(lines)
+        .join("tspan")
+        .attr("x", 0)
+        .attr("dy", (_, i) => `${i === 0 ? firstLineOffset : LINE_HEIGHT_EM}em`)
+        .text((line) => line);
+    });
 };
 
 export const updateNodeState = (

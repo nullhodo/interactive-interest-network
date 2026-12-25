@@ -17,7 +17,6 @@ export interface NodeLayout {
 /** 図の見た目。色は index.css の data-theme ごとの指定で決める */
 export interface Theme {
   id: ThemeId;
-  expandHint: string;
   getNodeLayout: (name: string, depth: number, hasUrl: boolean) => NodeLayout;
   getLinkPath: (source: Point, target: Point) => string;
 }

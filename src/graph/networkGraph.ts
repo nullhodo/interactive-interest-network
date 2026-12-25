@@ -1,12 +1,13 @@
 import * as d3 from "d3";
 import type { UserAction } from "../hooks/useInteractionHints";
+import type { Locale } from "../i18n/locale";
 import { THEMES } from "../themes";
 import type { Point, Theme } from "../themes/types";
 import type { InterestNode, SimulationLink, SimulationNode } from "../types";
 import { buildChildrenMap, generateNodesAndLinks } from "../utils/graphUtils";
 import {
   appendNodeContent,
-  updateNodeSize,
+  updateNodeContent,
   updateNodeState,
 } from "./nodeElements";
 import { createSimulation } from "./simulation";
@@ -26,9 +27,15 @@ interface NetworkGraphHandlers {
   onAction: (action: UserAction) => void;
 }
 
+/** 見た目と言語 */
+export interface GraphDisplay {
+  theme: Theme;
+  locale: Locale;
+}
+
 export interface NetworkGraph {
   render: (expandedNodeIds: Set<string>) => void;
-  setTheme: (theme: Theme) => void;
+  setDisplay: (display: GraphDisplay) => void;
   pan: (dx: number, dy: number) => void;
   destroy: () => void;
 }
@@ -43,19 +50,21 @@ const interpolatePoint = (from: Point, to: Point, t: number): Point => ({
   y: from.y + (to.y - from.y) * t,
 });
 
-/** 今の見た目での大きさと、どの見た目でも重ならない半径を求める */
+/** 今の言語での名前、今の見た目での大きさと、どの見た目でも重ならない半径を求める */
 const measureNode = (
-  theme: Theme,
-  { name, url }: InterestNode,
+  { theme, locale }: GraphDisplay,
+  { name, nameEn, url }: InterestNode,
   depth: number,
 ) => {
+  const label = locale === "en" ? (nameEn ?? name) : name;
   const hasUrl = url !== undefined;
   const sizes = Object.values(THEMES).map((t) => {
-    const { rx, ry } = t.getNodeLayout(name, depth, hasUrl);
+    const { rx, ry } = t.getNodeLayout(label, depth, hasUrl);
     return Math.max(rx, ry);
   });
   return {
-    layout: theme.getNodeLayout(name, depth, hasUrl),
+    label,
+    layout: theme.getNodeLayout(label, depth, hasUrl),
     collisionRadius: Math.max(...sizes),
   };
 };
@@ -88,7 +97,7 @@ const getCurrentPath = (
 export const createNetworkGraph = (
   svgElement: SVGSVGElement,
   data: InterestNode[],
-  initialTheme: Theme,
+  initialDisplay: GraphDisplay,
   { onToggle, onAction }: NetworkGraphHandlers,
 ): NetworkGraph => {
   const childrenMap = buildChildrenMap(data);
@@ -97,7 +106,7 @@ export const createNetworkGraph = (
   const updateAspectRatio = () =>
     setAspectRatio(svgElement.clientWidth / svgElement.clientHeight);
   updateAspectRatio();
-  let theme = initialTheme;
+  let display = initialDisplay;
 
   const svg = d3.select(svgElement);
   const mainGroup = svg.append("g").attr("class", "main-group");
@@ -153,24 +162,30 @@ export const createNetworkGraph = (
     let hasRadiusChanged = false;
     const nodes = nodesGroup.selectAll<SVGGElement, SimulationNode>("g.node");
     nodes.each((d) => {
-      const { layout, collisionRadius } = measureNode(theme, d.data, d.depth);
+      const { label, layout, collisionRadius } = measureNode(
+        display,
+        d.data,
+        d.depth,
+      );
       if (Math.abs(collisionRadius - d.collisionRadius) > 1) {
         hasRadiusChanged = true;
       }
+      d.label = label;
       d.layout = layout;
       d.collisionRadius = collisionRadius;
     });
-    updateNodeSize(nodes);
+    updateNodeContent(nodes);
     return hasRadiusChanged;
   };
 
-  // フォントは文字を表示してから読み込まれるため、読み込み後に測り直す
-  const handleFontsLoaded = () => {
+  /** 大きさを測り直し、変わっていれば重ならないように配置し直す */
+  const relayout = () => {
     if (!remeasureNodes()) return;
     refreshNodes();
     simulation.alpha(Math.max(simulation.alpha(), LAYOUT_ALPHA)).restart();
   };
-  document.fonts.addEventListener("loadingdone", handleFontsLoaded);
+  // フォントは文字を表示してから読み込まれるため、読み込み後に測り直す
+  document.fonts.addEventListener("loadingdone", relayout);
 
   const joinLinks = (links: SimulationLink[]) => {
     const update = linksGroup
@@ -264,7 +279,7 @@ export const createNetworkGraph = (
       childrenMap,
       expandedNodeIds,
       new Map(simulation.nodes().map((node) => [node.id, node])),
-      (node, depth) => measureNode(theme, node, depth),
+      (node, depth) => measureNode(display, node, depth),
     );
     const isFirstRender = simulation.nodes().length === 0;
     setGraph(newNodes, newLinks);
@@ -272,7 +287,7 @@ export const createNetworkGraph = (
 
     const links = joinLinks(newLinks);
     const nodes = joinNodes(newNodes);
-    updateNodeSize(nodes.visible);
+    updateNodeContent(nodes.visible);
 
     const nodeMap = new Map(newNodes.map((node) => [node.id, node]));
     const currentPath = getCurrentPath(nodeMap, expandedNodeIds);
@@ -315,7 +330,10 @@ export const createNetworkGraph = (
         const getPosition = (end: string | SimulationNode) =>
           positions.get(getEndId(end)) ?? { x: 0, y: 0 };
         selection.attr("d", (d) =>
-          theme.getLinkPath(getPosition(d.source), getPosition(d.target)),
+          display.theme.getLinkPath(
+            getPosition(d.source),
+            getPosition(d.target),
+          ),
         );
       };
 
@@ -346,17 +364,22 @@ export const createNetworkGraph = (
 
   return {
     render,
-    setTheme: (newTheme) => {
-      if (theme === newTheme) return;
-      theme = newTheme;
-      remeasureNodes();
+    setDisplay: (newDisplay) => {
+      if (
+        display.theme === newDisplay.theme &&
+        display.locale === newDisplay.locale
+      ) {
+        return;
+      }
+      display = newDisplay;
+      relayout();
       placeAll();
       viewport.fit(simulation.nodes(), true);
     },
     pan: viewport.pan,
     destroy: () => {
       window.removeEventListener("resize", handleResize);
-      document.fonts.removeEventListener("loadingdone", handleFontsLoaded);
+      document.fonts.removeEventListener("loadingdone", relayout);
       simulation.stop();
       svg.selectAll("*").remove();
     },

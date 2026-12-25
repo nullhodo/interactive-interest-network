@@ -41,11 +41,16 @@ body {
   height: 100%;
 }
 
-/* 見た目の切り替えボタン */
-.theme-switch {
+/* 言語と見た目の切り替えボタン */
+.switches {
   position: absolute;
   right: calc(1rem + env(safe-area-inset-right));
   bottom: calc(1rem + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 0.5rem;
+}
+
+.switch-button {
   display: grid;
   place-items: center;
   width: 3rem;
@@ -54,15 +59,18 @@ body {
   color: var(--ink);
   background-color: #ffffff;
   border: 2px solid var(--ink);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.theme-switch:focus-visible {
+.switch-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
-.theme-switch svg {
+.switch-button svg {
   width: 1.5rem;
   height: 1.5rem;
   fill: none;
@@ -70,7 +78,7 @@ body {
   stroke-width: 2;
 }
 
-[data-theme="stone"] .theme-switch {
+[data-theme="stone"] .switch-button {
   border: none;
   border-radius: 1rem;
   box-shadow: 0 5px 12px rgb(20 20 30 / 0.18);

@@ -2,11 +2,11 @@ import type { InterestNode } from "../types";
 
 // サンプルデータ: 趣味や興味のつながりを表す複雑なネットワーク構成例
 // 自分のデータを使用する場合は、`interestData.ts` の内容をこの形式で書き換えてください。
-// 色はルートノードごとに自動で割り当てられます。
+// nameEn は英語表示での名前です。省くと、英語表示でも name を使います。
 export const baseCategories: InterestNode[] = [
   // --- ルートノード (isRoot: true) ---
-  { name: "テクノロジー", isRoot: true },
-  { name: "デザイン", isRoot: true },
+  { name: "テクノロジー", nameEn: "Technology", isRoot: true },
+  { name: "デザイン", nameEn: "Design", isRoot: true },
   { name: "サイエンス", isRoot: true },
   { name: "カルチャー", isRoot: true },
 
