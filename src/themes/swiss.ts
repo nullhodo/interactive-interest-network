@@ -1,9 +1,13 @@
+import type { Locale } from "../i18n/locale";
 import { LINE_HEIGHT_EM, valueByDepth } from "../utils/nodeUtils";
-import { measureLineWidths, shrinkFontSize } from "../utils/textMeasure";
+import { type Font, shrinkFontSize, typeset } from "../utils/typesetting";
 import type { Theme } from "./types";
 
-const FONT_FAMILY = '"Zen Kaku Gothic New", sans-serif';
-const FONT_WEIGHT = 900;
+// index.css の .node-text と合わせる
+const FONTS: Record<Locale, Font> = {
+  ja: { family: '"Zen Kaku Gothic New", sans-serif', weight: 900 },
+  en: { family: 'Inter, "Zen Kaku Gothic New", sans-serif', weight: 800 },
+};
 
 const FONT_SIZES = [39, 21, 15, 12]; // 深さ 0, 1, 2, 3以降
 const MIN_FONT_SIZE = 12;
@@ -17,10 +21,10 @@ const ARROW_SIZE_EM = 0.26;
 /** スイス・スタイル。直角の枠と太い文字、路線図のように折れる線で描く */
 export const swissTheme: Theme = {
   id: "swiss",
-  expandHint: "黒い項目をクリックして展開",
 
-  getNodeLayout: (name, depth, hasUrl) => {
-    const lineWidths = measureLineWidths(name, FONT_WEIGHT, FONT_FAMILY);
+  getNodeLayout: (name, depth, hasUrl, locale) => {
+    const text = typeset(name, FONTS[locale]);
+    const { lineWidths } = text;
     const fontSize = shrinkFontSize(
       valueByDepth(FONT_SIZES, depth),
       MIN_FONT_SIZE,
@@ -39,6 +43,7 @@ export const swissTheme: Theme = {
       rx,
       ry,
       fontSize,
+      text,
       path: `M${-rx} ${-ry}H${rx}V${ry}H${-rx}Z`,
       arrow: { x: rx - arrowSize * 2.4, y: -arrowSize, size: arrowSize },
     };

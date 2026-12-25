@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;900&family=Zen+Maru+Gothic:wght@700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@500;800&family=Zen+Kaku+Gothic+New:wght@500;900&family=Zen+Maru+Gothic:wght@700&display=swap");
 
 body {
   margin: 0;
@@ -21,6 +21,12 @@ body {
   --ink: #0c0c0c;
   --accent: #e3171b;
   --font: "Zen Kaku Gothic New", sans-serif;
+  --bold: 900;
+}
+
+.app-container[data-theme="swiss"]:lang(en) {
+  --font: Inter, "Zen Kaku Gothic New", sans-serif;
+  --bold: 800;
 }
 
 .app-container[data-theme="stone"] {
@@ -41,11 +47,16 @@ body {
   height: 100%;
 }
 
-/* 見た目の切り替えボタン */
-.theme-switch {
+/* 言語と見た目の切り替えボタン */
+.switches {
   position: absolute;
   right: calc(1rem + env(safe-area-inset-right));
   bottom: calc(1rem + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 0.5rem;
+}
+
+.switch-button {
   display: grid;
   place-items: center;
   width: 3rem;
@@ -54,15 +65,18 @@ body {
   color: var(--ink);
   background-color: #ffffff;
   border: 2px solid var(--ink);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.theme-switch:focus-visible {
+.switch-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
-.theme-switch svg {
+.switch-button svg {
   width: 1.5rem;
   height: 1.5rem;
   fill: none;
@@ -70,7 +84,7 @@ body {
   stroke-width: 2;
 }
 
-[data-theme="stone"] .theme-switch {
+[data-theme="stone"] .switch-button {
   border: none;
   border-radius: 1rem;
   box-shadow: 0 5px 12px rgb(20 20 30 / 0.18);
@@ -176,7 +190,7 @@ body {
 }
 
 [data-theme="swiss"] .node-text {
-  font-weight: 900;
+  font-weight: var(--bold);
 }
 
 [data-theme="swiss"] .is-leaf .node-path {

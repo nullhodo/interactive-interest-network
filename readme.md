@@ -35,6 +35,11 @@ Webサイト: https://interest.nullhodo.com/
 
     角は superellipse の滑らかな曲線で、大きさは石の高さで決まります。名前が長い石も角の丸みは変わらず、上下の直線だけが伸びます。
 
+  - **和文と欧文の文字組**
+
+    スイスの書体は、日本語表示では Zen Kaku Gothic New、英語表示では Inter を使います。石はどちらも Zen Maru Gothic です。
+    英字だけの名前は、大文字の高さの中央を枠の中央に合わせます。日本語を含む名前では、仮名や記号の周りの空きを実測して詰め、日本語と英字の境目を少し空けます。
+
   - **ノード名の複数行表示**
 
     データ内の名前に改行コード (`\n`) を含めることで動的に `<tspan>` を生成し、枠のサイズを自動調整しながらテキストを複数行で表示できます。
@@ -51,6 +56,12 @@ Webサイト: https://interest.nullhodo.com/
     - **リンク追従**
 
       展開・収納に合わせて、接続しているリンクもノードの移動にぴったり追従して伸縮しながらフェードイン・アウトします。
+
+- **日本語と英語**
+
+  ブラウザの言語が日本語なら日本語、それ以外は英語で表示します。右下のボタンで、開いている枝を保ったまま切り替えられ、選んだ言語はブラウザに保存します。
+  URLに `?lang=en` または `?lang=ja` を付けると、その言語で開きます。見た目の指定と組み合わせるときは `?lang=en#stone` のように書きます。
+  英語での項目名は、データの `nameEn` に書きます。
 
 - **物理シミュレーションの安定化**
   - **一時的な親固定**
@@ -108,6 +119,7 @@ Webサイト: https://interest.nullhodo.com/
 │   ├── types.ts
 │   ├── components/
 │   │   ├── WordCloud.tsx   # 展開状態の管理、キーボード操作、ヒント表示
+│   │   ├── LocaleSwitch.tsx # 言語の切り替えボタン
 │   │   └── ThemeSwitch.tsx # 見た目の切り替えボタン
 │   ├── graph/
 │   │   ├── networkGraph.ts # ネットワーク図の生成・データ結合(Enter/Update/Exit)・座標更新
@@ -119,8 +131,12 @@ Webサイト: https://interest.nullhodo.com/
 │   │   ├── index.ts # 見た目の一覧と標準の指定
 │   │   ├── swiss.ts # スイス・スタイルの大きさ、輪郭、線
 │   │   └── stone.ts # 白い石の大きさ、輪郭、線
+│   ├── i18n/
+│   │   ├── locale.ts   # 言語の種類と、ブラウザの言語の判定
+│   │   └── messages.ts # ヒントやボタンの言語ごとの文言
 │   ├── hooks/
 │   │   ├── useInteractionHints.ts  # 操作ヒントの表示制御
+│   │   ├── useLocale.ts            # 言語の選択と保存
 │   │   └── useTheme.ts             # 見た目の選択と保存
 │   ├── data/
 │   │   ├── interestData.ts         # 実際のデータ
@@ -128,7 +144,8 @@ Webサイト: https://interest.nullhodo.com/
 │   ├── utils/
 │   │   ├── graphUtils.ts   # 展開状態から表示対象ノード/リンクを算出するグラフアルゴリズム
 │   │   ├── nodeUtils.ts    # 石の輪郭のパス生成などの純粋関数
-│   │   └── textMeasure.ts  # 文字の実測幅と、長い名前の文字サイズの計算
+│   │   ├── storage.ts      # ブラウザへの保存と読み込み
+│   │   └── typesetting.ts  # 字間、文字の高さ、文字幅の計測
 │   └── styles/
 │       └── index.css # 見た目ごとの色と線の太さ
 ```

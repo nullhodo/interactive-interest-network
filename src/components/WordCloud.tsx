@@ -4,9 +4,12 @@ import {
   type UserAction,
   useInteractionHints,
 } from "../hooks/useInteractionHints";
+import { useLocale } from "../hooks/useLocale";
 import { useTheme } from "../hooks/useTheme";
+import { MESSAGES } from "../i18n/messages";
 import { THEMES } from "../themes";
 import type { InterestNode } from "../types";
+import { LocaleSwitch } from "./LocaleSwitch";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 interface WordCloudProps {
@@ -40,7 +43,9 @@ export const WordCloud = ({ data }: WordCloudProps) => {
   );
   const { themeId, selectTheme } = useTheme();
   const theme = THEMES[themeId];
-  const initialThemeRef = useRef(theme);
+  const { locale, selectLocale } = useLocale();
+  const messages = MESSAGES[locale];
+  const initialDisplayRef = useRef({ theme, locale });
   const { currentHint, isFadingOut, registerAction } = useInteractionHints();
 
   // グラフの生成と破棄 (下の描画用 effect より先に実行される必要がある)
@@ -50,7 +55,7 @@ export const WordCloud = ({ data }: WordCloudProps) => {
     const graph = createNetworkGraph(
       svgRef.current,
       data,
-      initialThemeRef.current,
+      initialDisplayRef.current,
       {
         onToggle: (id) => setExpandedNodeIds((prev) => toggleId(prev, id)),
         onAction: registerAction,
@@ -64,10 +69,10 @@ export const WordCloud = ({ data }: WordCloudProps) => {
     };
   }, [data, registerAction]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: data の変更でグラフが作り直されたときも見た目を合わせる
+  // biome-ignore lint/correctness/useExhaustiveDependencies: data の変更でグラフが作り直されたときも見た目と言語を合わせる
   useEffect(() => {
-    graphRef.current?.setTheme(theme);
-  }, [data, theme]);
+    graphRef.current?.setDisplay({ theme, locale });
+  }, [data, theme, locale]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: data の変更でグラフが作り直されたときも再描画する
   useEffect(() => {
@@ -88,9 +93,8 @@ export const WordCloud = ({ data }: WordCloudProps) => {
   }, [registerAction]);
 
   const hintMessages: Record<UserAction, string> = {
-    clicked: theme.expandHint,
-    moved: "ドラッグでフィールドを移動",
-    scrolled: "スクロールでズーム",
+    clicked: messages.expandHints[themeId],
+    ...messages.hints,
   };
 
   return (
@@ -104,7 +108,14 @@ export const WordCloud = ({ data }: WordCloudProps) => {
         ></svg>
       </div>
 
-      <ThemeSwitch themeId={themeId} onSelect={selectTheme} />
+      <div className="switches">
+        <LocaleSwitch locale={locale} onSelect={selectLocale} />
+        <ThemeSwitch
+          themeId={themeId}
+          labels={messages.switchTheme}
+          onSelect={selectTheme}
+        />
+      </div>
 
       {currentHint && (
         <div

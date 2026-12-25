@@ -2,7 +2,8 @@ import type * as d3 from "d3";
 import type { NodeLayout } from "./themes/types";
 
 export interface InterestNode {
-  name: string;
+  name: string; // 親子をつなぐIDを兼ねる
+  nameEn?: string; // 英語での表示名。なければ name を使う
   url?: string;
   isRoot?: boolean;
   parents?: string[];
@@ -10,7 +11,7 @@ export interface InterestNode {
 
 export interface SimulationNode extends d3.SimulationNodeDatum {
   id: string;
-  name: string;
+  label: string; // 今の言語での表示名
   depth: number;
   parentId: string | null;
   data: InterestNode;

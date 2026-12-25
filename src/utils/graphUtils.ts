@@ -30,7 +30,7 @@ export const generateNodesAndLinks = (
   measureNode: (
     node: InterestNode,
     depth: number,
-  ) => Pick<SimulationNode, "layout" | "collisionRadius">,
+  ) => Pick<SimulationNode, "label" | "layout" | "collisionRadius">,
 ): { newNodes: SimulationNode[]; newLinks: SimulationLink[] } => {
   const newNodes: SimulationNode[] = [];
   const newLinks: SimulationLink[] = [];
@@ -81,7 +81,6 @@ export const generateNodesAndLinks = (
 
     const newNode: SimulationNode = {
       id,
-      name,
       depth,
       parentId,
       data: nodeData,

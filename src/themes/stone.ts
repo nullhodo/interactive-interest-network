@@ -4,11 +4,10 @@ import {
   LINE_HEIGHT_EM,
   valueByDepth,
 } from "../utils/nodeUtils";
-import { measureLineWidths, shrinkFontSize } from "../utils/textMeasure";
+import { shrinkFontSize, typeset } from "../utils/typesetting";
 import type { Theme } from "./types";
 
-const FONT_FAMILY = '"Zen Maru Gothic", sans-serif';
-const FONT_WEIGHT = 700;
+const FONT = { family: '"Zen Maru Gothic", sans-serif', weight: 700 };
 
 // 深さごとの値 (深さ 0, 1, 2, 3以降)
 const FONT_SIZES = [26, 14, 10, 8];
@@ -21,10 +20,10 @@ const MIN_ASPECT_RATIO = 1.2; // 短い名前でも縦長にならないよう�
 /** 白い石。文字の実際の大きさに深さごとの余白を足して、石の大きさを決める */
 export const stoneTheme: Theme = {
   id: "stone",
-  expandHint: "点のついた石をクリックして展開",
 
   getNodeLayout: (name, depth) => {
-    const lineWidths = measureLineWidths(name, FONT_WEIGHT, FONT_FAMILY);
+    const text = typeset(name, FONT);
+    const { lineWidths } = text;
     const fontSize = shrinkFontSize(
       valueByDepth(FONT_SIZES, depth),
       MIN_FONT_SIZE,
@@ -50,6 +49,7 @@ export const stoneTheme: Theme = {
       rx,
       ry,
       fontSize,
+      text,
       path: getStonePath(rx, ry),
       arrow: { x: rx - ry * 0.42, y: -ry * 0.55, size: fontSize * 0.26 },
       dot: {
