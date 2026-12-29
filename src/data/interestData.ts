@@ -63,9 +63,10 @@ export const baseCategories: InterestNode[] = [
 
   // --- SNSの配下 ---
   { name: "X", url: "https://x.com/nullhodo", parents: ["SNS", "インターネット"] },
-  { name: "Bluesky", url: "https://bsky.app/profile/nullhodo.bsky.social", parents: ["SNS"] },
+  { name: "Bluesky", url: "https://bsky.app/profile/nullhodo.com", parents: ["SNS"] },
   { name: "fedibird", parents: ["SNS"] },
   { name: "GitHub", url: "https://github.com/nullhodo", parents: ["SNS"] },
+  { name: "YouTube", url: "https://www.youtube.com/@nullhodo/", parents: ["SNS"] },
 
   // --- ことばの配下 ---
   { name: "言語", nameEn: "Languages", parents: ["ことば"] },
