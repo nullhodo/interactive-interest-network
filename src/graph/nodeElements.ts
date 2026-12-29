@@ -58,7 +58,8 @@ export const updateNodeContent = (nodes: NodeSelection) => {
       d.layout.text.latinCapHeight === null ? "central" : "alphabetic",
     )
     .each(function (d) {
-      const { lines, latinCapHeight } = d.layout.text;
+      const { text, textX } = d.layout;
+      const { lines, latinCapHeight } = text;
       // 欧文だけの名前は、大文字の高さの中央を枠の中央に合わせる
       const firstLineOffset =
         (-(lines.length - 1) * LINE_HEIGHT_EM) / 2 + (latinCapHeight ?? 0) / 2;
@@ -67,7 +68,7 @@ export const updateNodeContent = (nodes: NodeSelection) => {
         .data(lines)
         .join("tspan")
         .attr("class", "line")
-        .attr("x", 0)
+        .attr("x", textX)
         .attr("dy", (_, i) => `${i === 0 ? firstLineOffset : LINE_HEIGHT_EM}em`)
         .selectAll("tspan")
         .data((segments) => segments)

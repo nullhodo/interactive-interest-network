@@ -50,6 +50,7 @@ export const stoneTheme: Theme = {
       ry,
       fontSize,
       text,
+      textX: 0,
       path: getStonePath(rx, ry),
       arrow: { x: rx - ry * 0.42, y: -ry * 0.55, size: fontSize * 0.26 },
       dot: {

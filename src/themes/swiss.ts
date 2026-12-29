@@ -15,7 +15,7 @@ const MIN_FONT_SIZE = 12;
 // 文字サイズに対する比
 const PADDING_X_EM = 0.4;
 const PADDING_Y_EM = 0.28;
-const ARROW_SPACE_EM = 0.85;
+const ARROW_SPACE_EM = 0.85; // 文字の右に矢印を置く幅
 const ARROW_SIZE_EM = 0.26;
 
 /** スイス・スタイル。直角の枠と太い文字、路線図のように折れる線で描く */
@@ -30,11 +30,9 @@ export const swissTheme: Theme = {
       MIN_FONT_SIZE,
       lineWidths,
     );
+    const arrowSpace = hasUrl ? ARROW_SPACE_EM * fontSize : 0;
     const rx =
-      (Math.max(...lineWidths) / 2 +
-        PADDING_X_EM +
-        (hasUrl ? ARROW_SPACE_EM : 0)) *
-      fontSize;
+      (Math.max(...lineWidths) / 2 + PADDING_X_EM) * fontSize + arrowSpace / 2;
     const ry =
       ((lineWidths.length * LINE_HEIGHT_EM) / 2 + PADDING_Y_EM) * fontSize;
     const arrowSize = fontSize * ARROW_SIZE_EM;
@@ -44,6 +42,7 @@ export const swissTheme: Theme = {
       ry,
       fontSize,
       text,
+      textX: -arrowSpace / 2,
       path: `M${-rx} ${-ry}H${rx}V${ry}H${-rx}Z`,
       arrow: { x: rx - arrowSize * 2.4, y: -arrowSize, size: arrowSize },
     };

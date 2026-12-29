@@ -13,6 +13,7 @@ export interface NodeLayout {
   ry: number; // 縦幅の半分
   fontSize: number;
   text: TypesetText;
+  textX: number; // 文字の中心。枠の中心からの距離
   path: string; // 輪郭
   arrow: Point & { size: number }; // 外部リンクの矢印。size は一辺の半分
   dot?: { y: number; r: number }; // まだ開けることを示す点
